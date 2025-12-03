@@ -1,43 +1,44 @@
 # Databricks notebook source
 import boto3
 import json
-import requests
+from pyspark.sql import SparkSession
+
+
+spark = SparkSession.builder.appName("PostgresConnection").getOrCreate()
 
 # COMMAND ----------
 
-def extract_all_pokemon():
-    base_url = "https://pokeapi.co/api/v2/pokemon/"
-    pokemon_list = []
-    next_url = base_url
+ssm_client = boto3.client('secretsmanager')
 
-    while next_url:
-        response = requests.get(next_url)
-        if response.status_code == 200:
-            data = response.json()
-            pokemon_list.extend(data['results'])
-            next_url = data.get('next')
-        else:
-            raise Exception(f"Failed to fetch Pokémon data. Status code: {response.status_code}")
+response = ssm_client.get_secret_value(
+            SecretId="postgres_secret_key"
+        )["SecretString"]
 
-
-    return pokemon_list
+secrets = json.loads(response)
 
 # COMMAND ----------
 
-def save_to_s3(json_data, bucket_name, file_name):
-    try:
-        s3_client = boto3.client('s3')
-        json_string = json.dumps(json_data, indent=4)
-        s3_client.put_object(Bucket=bucket_name, Key=file_name, Body=json_string)
-
-        print(f"Arquivo {file_name} salvo com sucesso no bucket {bucket_name}.")
-    except Exception as e:
-        print(f"Erro ao salvar o arquivo no S3: {e}")
+database_host = secrets["host"]
+database_port = secrets["port"]
+database_name = secrets["name"]
+database_user = secrets["user"]
+database_password = secrets["password"]
 
 # COMMAND ----------
 
-pokemons = extract_all_pokemon()
+jdbc_url = f"jdbc:postgresql://{database_host}:{database_port}/{database_name}"
+
+connection_properties = {
+    "user": database_user,
+    "password": database_password,
+    "driver": "org.postgresql.Driver"
+}
 
 # COMMAND ----------
 
-save_to_s3(json_data=pokemons, bucket_name="curso-datalake-123", file_name="bronze/api/pokemon/pokemons.json")
+query = "(SELECT * FROM pg_tables) as subquery"
+df = spark.read.jdbc(url=jdbc_url, table=query, properties=connection_properties)
+
+# COMMAND ----------
+
+df.write.format("parquet").mode("overwrite").save("s3://curso-datalake-123/bronze/postgres/pg_tables/")

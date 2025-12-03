@@ -64,7 +64,7 @@ steps = [
             "Args": [
                 "spark-submit",  # USANDO SPARK PARA EXECUTAR O SCRIPT
                 "--jars", "/tmp/postgresql.jar",
-                "s3://apache-airflow-mwaa-curso/dags/bronze/postgres/pg_tables_bronze_notebook.py" # ALTERE PARA O CAMINHO CORRETO DO SEU NOTEBOOK
+                "s3://apache-airflow-cursors/dags/bronze/postgres/pg_tables_bronze_notebook.py" # ALTERE PARA O CAMINHO CORRETO DO SEU NOTEBOOK
             ],
         },
     }
