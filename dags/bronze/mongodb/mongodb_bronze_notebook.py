@@ -6,7 +6,6 @@ from pandas import DataFrame
 from pyspark.sql import SparkSession
 from pyspark.sql import Row
 
-
 spark = SparkSession.builder.appName("MongoDBConnection").getOrCreate()
 
 ssm_client = boto3.client('secretsmanager', region_name='us-east-1')

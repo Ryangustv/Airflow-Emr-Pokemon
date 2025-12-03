@@ -84,8 +84,8 @@ wait_for_steps = EmrStepSensor(
     job_flow_id="{{ task_instance.xcom_pull(task_ids='create_emr_cluster', key='return_value') }}",
     step_id="{{ task_instance.xcom_pull(task_ids='add_steps_to_cluster', key='return_value')[0] }}",
     aws_conn_id='aws_default',
-    poke_interval=20,  # VERIFICA A CADA 60 SEGUNDOS (VOCÊ PODE ALTERAR)
-    timeout=3600,      # ESPERA DURANTE 1 HORA (VOCÊ PODE ALTERAR)
+    poke_interval=20,  
+    timeout=3600,      
     dag=dag,
 )
 
