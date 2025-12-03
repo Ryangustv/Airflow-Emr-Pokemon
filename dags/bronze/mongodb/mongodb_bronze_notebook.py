@@ -34,7 +34,7 @@ all_keys = set()
 for d in docs:
     all_keys.update(d.keys())
 
-# 2. Padronizar documentos com todas as colunas
+
 clean_rows = []
 
 for d in docs:
@@ -53,7 +53,6 @@ for d in docs:
 
     clean_rows.append(Row(**new_d))
 
-# 3. Criar DataFrame Spark
 df = spark.createDataFrame(clean_rows)
 
 

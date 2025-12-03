@@ -17,7 +17,7 @@ dag = DAG(
         'retries': 1,
     },
     description='Extração de dados de Pokémons',
-    schedule_interval=None,  # USE O https://crontab.guru/ PARA DEFINIR O SCHEDULER
+    schedule_interval=None,  
 )
 
 # ESTA TASK FAZ A CRIAÇÃO DO CLUSTER EMR
@@ -25,7 +25,7 @@ create_cluster = EmrCreateJobFlowOperator(
     task_id='create_emr_cluster',
     job_flow_overrides={
         "Name": "Airflow-EMR-Cluster",
-        "LogUri": "s3://apache-airflow-cursors/emr_logs/", # ALTERE PARA O CAMINHO CORRETO DA SUA PASTA DE LOGS
+        "LogUri": "s3://apache-airflow-cursors/emr_logs/",
         "ReleaseLabel": "emr-6.11.0",
         "Instances": {
             "InstanceGroups": [
@@ -43,7 +43,7 @@ create_cluster = EmrCreateJobFlowOperator(
             {
                 "Name": "Install Python libraries",
                 "ScriptBootstrapAction": {
-                    "Path": "s3://apache-airflow-cursors/dags/bronze/postgres/bootstrap.sh", # ALTERE PARA O CAMINHO CORRETO DO SEU BOOTSTRAP.SH
+                    "Path": "s3://apache-airflow-cursors/dags/bronze/postgres/bootstrap.sh", 
                 },
             }
         ],
@@ -62,9 +62,9 @@ steps = [
         "HadoopJarStep": {
             "Jar": "command-runner.jar",
             "Args": [
-                "spark-submit",  # USANDO SPARK PARA EXECUTAR O SCRIPT
+                "spark-submit",  
                 "--jars", "/tmp/postgresql.jar",
-                "s3://apache-airflow-cursors/dags/bronze/postgres/pg_tables_bronze_notebook.py" # ALTERE PARA O CAMINHO CORRETO DO SEU NOTEBOOK
+                "s3://apache-airflow-cursors/dags/bronze/postgres/pg_tables_bronze_notebook.py" 
             ],
         },
     }
@@ -85,19 +85,18 @@ wait_for_steps = EmrStepSensor(
     job_flow_id="{{ task_instance.xcom_pull(task_ids='create_emr_cluster', key='return_value') }}",
     step_id="{{ task_instance.xcom_pull(task_ids='add_steps_to_cluster', key='return_value')[0] }}",
     aws_conn_id='aws_default',
-    poke_interval=20,  # VERIFICA A CADA 60 SEGUNDOS (VOCÊ PODE ALTERAR)
-    timeout=3600,      # ESPERA DURANTE 1 HORA (VOCÊ PODE ALTERAR)
+    poke_interval=20, 
+    timeout=3600,      
     dag=dag,
 )
 
-# ESTA TASK DESLIGA O CLUSTER APÓS FINALIZAR OU FALHAR
+
 terminate_cluster = EmrTerminateJobFlowOperator(
     task_id='terminate_emr_cluster',
     job_flow_id="{{ task_instance.xcom_pull(task_ids='create_emr_cluster', key='return_value') }}",
     aws_conn_id='aws_default',
-    trigger_rule="all_done",  # DESLIGA O CLUSTER MESMO QUE FALHAR PARA EVITAR CUSTOS DESNECESSÁRIOS
+    trigger_rule="all_done", 
     dag=dag,
 )
 
-# AQUI DEFINIMOS A ORDEM DE EXECUÇÃO DAS TASKS
 create_cluster >> add_steps >> wait_for_steps >> terminate_cluster
